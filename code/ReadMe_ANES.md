@@ -15,7 +15,7 @@ You find the following contents:
 
 <!-- -->
 
--   `Main Codes`: Includes the script used to run the analysis on the restricted data (`ANES_thesis_restricted.R`) and the functions used in this file (`functions_restricted.R`).
+-   `Main Code`: Includes the script used to run the analysis on the restricted data (`ANES_thesis_restricted.R`) and the functions used in this file (`functions_restricted.R`).
 
     -   Please note, however, that these scripts slightly deviate from the final version of the scripts, which remained within the ICPSR's restricted VDE. This is because the scripts in this directory were written with respect to the unrestricted version of the 2020 ANES.
 
