@@ -3,8 +3,8 @@
 .RData
 .Ruserdata
 .claude
+*.Rproj
 *.DS_Store
+**/.DS_Store
+.DS_Store
 Archive.archive
-*.Rproj 
-
-
