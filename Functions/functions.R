@@ -282,6 +282,106 @@ get_discontinuityplot_multipleoutcomes <- function(dataframe, subset, primary_on
 
 
 ####################################
+########## Cohort Functions ########
+####################################
+
+
+##### Extract cohort model summary #####
+extract_cohort_summary <- function(lm_object, model_label = "Model", predictor = "treatment") {
+  coef_summary <- summary(lm_object)$coefficients
+  coef_val <- coef_summary[predictor, "Estimate"]
+  se_val   <- coef_summary[predictor, "Std. Error"]
+  n        <- nobs(lm_object)
+
+  tibble(
+    Model    = model_label,
+    Estimate = round(coef_val, 3),
+    SE       = round(se_val, 3),
+    N        = n
+  )
+}
+
+
+##### Run cohort OLS models — treatment + age polynomial, with and without demographic controls #####
+run_cohort_models <- function(data, index_var, controls, sample_label) {
+  # Simple: PostTrump + age polynomial
+  formula_simple <- as.formula(paste0(index_var, " ~ treatment + age + I(age^2)"))
+  lm_simple      <- lm(formula_simple, data = data)
+  summary_simple <- extract_cohort_summary(lm_simple, "Without Controls")
+
+  # Full: PostTrump + age polynomial + demographic controls
+  formula_controls <- as.formula(paste0(
+    index_var, " ~ treatment + age + I(age^2) + ",
+    paste(controls, collapse = " + ")
+  ))
+  lm_controls      <- lm(formula_controls, data = data)
+  summary_controls <- extract_cohort_summary(lm_controls, "With Controls")
+
+  bind_rows(summary_simple, summary_controls) %>%
+    dplyr::mutate(Sample = sample_label, .before = 1)
+}
+
+
+##### Mean-comparison plot: PostTrump vs. Pre-Trump by subgroup #####
+get_cohortplot <- function(dataframe, outcome = "liberal_index", outcome_name = "Liberal Attitudes", colnumber = 2) {
+  base <- dataframe %>%
+    filter(!is.na(party), !is.na(.data[[outcome]])) %>%
+    mutate(
+      cohort   = factor(treatment, levels = c(0, 1), labels = c("Pre-Trump", "Post-Trump")),
+      subgroup = case_when(
+        party == 1 ~ "Democrats",
+        party == 2 ~ "Republicans",
+        party == 3 ~ "Independents"
+      )
+    )
+
+  df_partisans <- base %>%
+    filter(party %in% c(1, 2)) %>%
+    mutate(subgroup = "Partisans")
+
+  df_full <- base %>%
+    mutate(subgroup = "Full Sample")
+
+  df_plot <- bind_rows(base, df_partisans, df_full) %>%
+    filter(!is.na(subgroup)) %>%
+    mutate(subgroup = factor(
+      subgroup,
+      levels = c("Full Sample", "Independents", "Partisans", "Democrats", "Republicans")
+    ))
+
+  df_summary <- df_plot %>%
+    group_by(subgroup, cohort) %>%
+    summarise(
+      mean_val = mean(.data[[outcome]], na.rm = TRUE),
+      se_val   = sd(.data[[outcome]], na.rm = TRUE) / sqrt(n()),
+      .groups  = "drop"
+    )
+
+  ggplot(df_summary, aes(x = cohort, y = mean_val, color = cohort)) +
+    geom_point(size = 3) +
+    geom_errorbar(
+      aes(ymin = mean_val - 1.96 * se_val, ymax = mean_val + 1.96 * se_val),
+      width = 0.2
+    ) +
+    scale_color_manual(values = c("steelblue3", "tomato3")) +
+    labs(
+      x        = NULL,
+      y        = outcome_name,
+      title    = paste("Cohort Differences in", outcome_name),
+      subtitle = "Mean \u00b1 95% CI by Cohort and Subgroup",
+      color    = "Cohort"
+    ) +
+    theme_bw() +
+    theme(
+      plot.title    = element_text(face = "bold", hjust = 0.5),
+      plot.subtitle = element_text(hjust = 0.5),
+      legend.position = "bottom"
+    ) +
+    facet_wrap(~subgroup, ncol = colnumber)
+}
+
+
+####################################
 ########### RDD Functions ##########
 ####################################
 

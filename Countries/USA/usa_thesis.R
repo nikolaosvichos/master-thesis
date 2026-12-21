@@ -537,25 +537,94 @@ rdd_liberal <- bind_rows(rdd_liberal_full, rdd_liberal_independents, rdd_liberal
   )
 
 
+##############################################################################################################
+############################################## Cohort Analysis ###############################################
+##############################################################################################################
+
+# The `treatment` variable already encodes the cohort indicator:
+#   treatment = 1  →  PostTrump  (age < 26 in 2020; first eligible election was 2016+)
+#   treatment = 0  →  Pre-Trump  (age ≥ 26 in 2020; first eligible election was 2012 or earlier)
+#
+# Models always include age + age² to separate the cohort effect from age/life-cycle trends.
+
+
+# Liberal Attitude cohort models
+cohort_liberal_full <- run_cohort_models(
+  data         = df,
+  index_var    = "liberal_index",
+  controls     = c("gender", "education", "income"),
+  sample_label = "Full Sample"
+)
+
+cohort_liberal_independents <- run_cohort_models(
+  data         = df_independents,
+  index_var    = "liberal_index",
+  controls     = c("gender", "education", "income"),
+  sample_label = "Independents"
+)
+
+cohort_liberal_partisans <- run_cohort_models(
+  data         = df_partisans,
+  index_var    = "liberal_index",
+  controls     = c("gender", "education", "income"),
+  sample_label = "Partisans"
+)
+
+cohort_liberal_democrats <- run_cohort_models(
+  data         = df_democrats,
+  index_var    = "liberal_index",
+  controls     = c("gender", "education", "income"),
+  sample_label = "Democrats"
+)
+
+cohort_liberal_republicans <- run_cohort_models(
+  data         = df_republicans,
+  index_var    = "liberal_index",
+  controls     = c("gender", "education", "income"),
+  sample_label = "Republicans"
+)
+
+
+# Aggregate estimates
+cohort_liberal <- bind_rows(
+  cohort_liberal_full, cohort_liberal_independents, cohort_liberal_partisans,
+  cohort_liberal_democrats, cohort_liberal_republicans
+) %>%
+  mutate(Outcome = "Liberal Attitudes") %>%
+  mutate(
+    Sample = factor(
+      Sample,
+      levels = c("Republicans", "Democrats", "Partisans", "Independents", "Full Sample")
+    )
+  )
+
+
 ######################################################################################################################
 ############################################### Data Visualizations  #################################################
 ######################################################################################################################
 
 
 
-#### Get coefficient plots for the different outcome variables ####
+#### RDD: Coefficient plots ####
 coefplot_liberal <- get_coefplot(rdd_liberal, 1)
 
-
-#### Get discontinuity plots plots for the different subgroups and full group ####
-# full sample
+#### RDD: Discontinuity plots ####
 discontinuityplot <- get_discontinuityplot(df)
 
+#### Cohort: Coefficient plot ####
+coefplot_cohort_liberal <- get_coefplot(cohort_liberal, 1)
 
-#### Display plots #### 
+#### Cohort: Mean-comparison plot ####
+cohortplot_liberal <- get_cohortplot(df)
+
+
+#### Display plots ####
 coefplot_liberal
 discontinuityplot$plot_all
 discontinuityplot$plot_subgroups
+
+coefplot_cohort_liberal
+cohortplot_liberal
 
 
 
